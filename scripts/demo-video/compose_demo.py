@@ -263,19 +263,13 @@ def title_layer(t, outro=False):
     d = ImageDraw.Draw(f)
     a1 = ease_out((t - 0.7) / 0.5)
     fn = ImageFont.truetype(SF, 112)
-    nw = d.textbbox((0, 0), "codedog", font=fn)[2]
-    d.text(((W - nw) // 2, cy + 130 + int(20 * (1 - a1))), "codedog", font=fn, fill=(29, 29, 31, int(255 * a1)))
+    nw = d.textbbox((0, 0), "CodeDog", font=fn)[2]
+    d.text(((W - nw) // 2, cy + 130 + int(20 * (1 - a1))), "CodeDog", font=fn, fill=(29, 29, 31, int(255 * a1)))
     a2 = ease_out((t - (1.6 if not outro else 1.2)) / 0.6)
     tag = "看见所有项目，最快打开它"
     ft = font(46, "Medium")
     tw = d.textbbox((0, 0), tag, font=ft)[2]
     d.text(((W - tw) // 2, cy + 290 + int(16 * (1 - a2))), tag, font=ft, fill=(90, 86, 110, int(255 * a2)))
-    if outro:
-        a3 = ease_out((t - 2.0) / 0.6)
-        url = "github.com/Howlcn1997/codedog"
-        fu = font(30, "Regular")
-        uw = d.textbbox((0, 0), url, font=fu)[2]
-        d.text(((W - uw) // 2, cy + 380), url, font=fu, fill=(120, 116, 140, int(255 * a3)))
     return f
 
 
