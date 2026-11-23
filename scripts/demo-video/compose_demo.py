@@ -116,7 +116,7 @@ def paste_clip(frame, im, x, y):
 # ---------------------------------------------------------------- 字幕
 def caption(frame, title, sub, t, dur):
     """底部居中的毛玻璃胶囊：标题 + 副标题。进场上滑淡入，退场淡出。"""
-    a_in = ease_out((t - 0.15) / 0.45)
+    a_in = ease_out((t - 0.35) / 0.45)
     a_out = 1 - ease((t - (dur - 0.35)) / 0.3)
     a = max(0.0, min(a_in, a_out))
     if a <= 0:
@@ -161,16 +161,99 @@ def ring(frame, box, t, color=(255, 122, 40)):
     frame.alpha_composite(layer)
 
 
-# ---------------------------------------------------------------- 场景
-def cam(t, dur, a, b):
-    """在 a → b 之间推镜头，(cx, cy, scale)。"""
-    k = ease(t / dur)
-    return tuple(a[i] + (b[i] - a[i]) * k for i in range(3))
+# ---------------------------------------------------------------- 时间线（一镜到底）
+T_GRID = HIT
+T_WAIT = HIT + BAR2
+T_DETAIL = HIT + 2 * BAR2
+T_LAUNCH = HIT + 3 * BAR2
+T_OUTRO = HIT + 4 * BAR2
+TOTAL = T_OUTRO + BAR2 + 1.5
+
+# 镜头关键帧：(时间, 截图内容坐标 cx, cy, 缩放)。曲线经过所有关键帧且速度连续。
+CAM = [
+    (T_GRID - 0.9, 1280, 260, 0.52),     # 从画面下方浮上来
+    (T_GRID + 0.4, 1280, 820, 0.60),
+    (T_WAIT - 0.45, 1300, 770, 0.665),
+    (T_WAIT + 0.55, 980, 510, 0.92),
+    (T_DETAIL - 0.45, 900, 480, 0.99),
+    (T_DETAIL + 0.55, 1960, 640, 0.99),
+    (T_LAUNCH - 0.45, 2050, 615, 1.06),
+    (T_LAUNCH + 0.7, 1280, 800, 0.54),
+    (TOTAL, 1280, 800, 0.48),
+]
+CONTENT = [(T_GRID, "grid"), (T_WAIT, "waiting"), (T_DETAIL, "detail")]
+CAPTIONS = [
+    (T_GRID, T_WAIT, "自动发现电脑上的所有项目", "Git · Node · Go · Python · Rust · Swift，只读不改"),
+    (T_WAIT, T_DETAIL, "AI 答完了，一眼就知道", "「等你回复」汇总所有在等你下一句的项目"),
+    (T_DETAIL, T_LAUNCH, "一键续上 AI 会话", "在终端执行 claude --resume，上下文原样回来"),
+    (T_LAUNCH, T_OUTRO, "在任何地方，一键呼出", "输入几个字母，回车用编辑器打开，Command + 回车续上 AI 会话"),
+]
+RINGS = [((22, 300, 412, 360), T_WAIT + 0.9, T_DETAIL - 0.25), ((1660, 402, 2490, 494), T_DETAIL + 0.9, T_LAUNCH - 0.25)]
 
 
-def title_card(t, dur, outro=False):
-    f = background(t)
-    # 图标弹入
+def camera(t):
+    """非均匀 Catmull-Rom（缩放在对数空间插值）。"""
+    ks = [(k[0], k[1], k[2], math.log(k[3])) for k in CAM]
+    if t <= ks[0][0]:
+        k = ks[0]; return k[1], k[2], math.exp(k[3])
+    if t >= ks[-1][0]:
+        k = ks[-1]; return k[1], k[2], math.exp(k[3])
+    i = max(j for j in range(len(ks) - 1) if ks[j][0] <= t)
+    p0, p1, p2, p3 = ks[max(0, i - 1)], ks[i], ks[i + 1], ks[min(len(ks) - 1, i + 2)]
+    h = p2[0] - p1[0]
+    u = (t - p1[0]) / h
+    out = []
+    for c in (1, 2, 3):
+        m1 = (p2[c] - p0[c]) / (p2[0] - p0[0]) * h if p0 is not p1 else 0.0
+        m2 = (p3[c] - p1[c]) / (p3[0] - p1[0]) * h if p3 is not p2 else 0.0
+        h00, h10, h01, h11 = 2*u**3 - 3*u**2 + 1, u**3 - 2*u**2 + u, -2*u**3 + 3*u**2, u**3 - u**2
+        out.append(h00 * p1[c] + h10 * m1 + h01 * p2[c] + h11 * m2)
+    return out[0], out[1], math.exp(out[2])
+
+
+_blend_cache = {}
+
+
+def window_at(t):
+    """当前窗口内容；切换点附近两张截图交叉渐变（窗口几何相同）。"""
+    for (b, name), (b2, nxt) in zip(CONTENT, CONTENT[1:]):
+        if b2 - 0.25 <= t <= b2 + 0.3:
+            k = round(ease((t - (b2 - 0.25)) / 0.55), 2)
+            key = (name, nxt, k)
+            if key not in _blend_cache:
+                a, pad = WINDOWS[name]
+                _blend_cache[key] = (Image.blend(a, WINDOWS[nxt][0], k), pad)
+            return _blend_cache[key]
+    name = [n for b, n in CONTENT if b - 0.25 <= t] or ["grid"]
+    return WINDOWS[name[-1]]
+
+
+def fade(layer, a):
+    if a >= 0.999:
+        return layer
+    layer.putalpha(layer.getchannel("A").point(lambda v: int(v * max(0.0, a))))
+    return layer
+
+
+def zoom(layer, s):
+    if abs(s - 1) < 1e-3:
+        return layer
+    w, h = int(W * s), int(H * s)
+    im = layer.resize((w, h), Image.BILINEAR)
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    paste_clip(out, im, (W - w) // 2, (H - h) // 2)
+    return out
+
+
+def blur(layer, r):
+    if r < 0.5:
+        return layer
+    small = layer.resize((W // 4, H // 4), Image.BILINEAR).filter(ImageFilter.GaussianBlur(r / 4))
+    return small.resize((W, H), Image.BILINEAR)
+
+
+def title_layer(t, outro=False):
+    f = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     k = spring((t - 0.2) / 0.9)
     size = int(220 * max(0.01, k))
     icon = ICON.resize((size, size), Image.LANCZOS)
@@ -180,134 +263,117 @@ def title_card(t, dur, outro=False):
     d = ImageDraw.Draw(f)
     a1 = ease_out((t - 0.7) / 0.5)
     fn = ImageFont.truetype(SF, 112)
-    name = "codedog"
-    nw = d.textbbox((0, 0), name, font=fn)[2]
-    txt = Image.new("RGBA", f.size, (0, 0, 0, 0))
-    ImageDraw.Draw(txt).text(((W - nw) // 2, cy + 130 + int(20 * (1 - a1))), name, font=fn, fill=(29, 29, 31, int(255 * a1)))
+    nw = d.textbbox((0, 0), "codedog", font=fn)[2]
+    d.text(((W - nw) // 2, cy + 130 + int(20 * (1 - a1))), "codedog", font=fn, fill=(29, 29, 31, int(255 * a1)))
     a2 = ease_out((t - (1.6 if not outro else 1.2)) / 0.6)
     tag = "看见所有项目，最快打开它"
     ft = font(46, "Medium")
     tw = d.textbbox((0, 0), tag, font=ft)[2]
-    ImageDraw.Draw(txt).text(((W - tw) // 2, cy + 290 + int(16 * (1 - a2))), tag, font=ft, fill=(90, 86, 110, int(255 * a2)))
+    d.text(((W - tw) // 2, cy + 290 + int(16 * (1 - a2))), tag, font=ft, fill=(90, 86, 110, int(255 * a2)))
     if outro:
         a3 = ease_out((t - 2.0) / 0.6)
         url = "github.com/Howlcn1997/codedog"
         fu = font(30, "Regular")
         uw = d.textbbox((0, 0), url, font=fu)[2]
-        ImageDraw.Draw(txt).text(((W - uw) // 2, cy + 380), url, font=fu, fill=(120, 116, 140, int(255 * a3)))
-    f.alpha_composite(txt)
+        d.text(((W - uw) // 2, cy + 380), url, font=fu, fill=(120, 116, 140, int(255 * a3)))
     return f
 
 
-def window_scene(name, t, dur, a, b, title, sub, rings=()):
-    f = background(t)
-    # 入场：轻微放大淡入
-    cx, cy, s = cam(t, dur, a, b)
-    k = ease_out(t / 0.35)
-    s *= 1.04 - 0.04 * k
-    ox, oy = place(f, WINDOWS[name], cx, cy, s)
-    for (box, start) in rings:
-        if t >= start:
-            x0, y0, x1, y1 = box
-            ring(f, (ox + x0 * s, oy + y0 * s, ox + x1 * s, oy + y1 * s), t - start)
-    caption(f, title, sub, t, dur)
-    if k < 1:  # 淡入
-        f = Image.blend(prev_frame[0], f, k) if prev_frame[0] is not None else f
-    return f
+LAUNCHER_SRC = with_shadow(launcher_raw, blur=40, offset=26, alpha=90)
 
 
-def launcher_scene(t, dur):
-    f = background(t)
-    # 暗一点的背景强调浮层
-    f.alpha_composite(Image.new("RGBA", f.size, (30, 20, 60, int(40 * ease_out(t / 0.4)))))
-    # 键帽 ⌘ ⇧ Space 逐拍弹出，随后启动器弹出
+def launcher_layer(t):
+    f = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     keys = ["⌘", "⇧", "Space"]
     fk = ImageFont.truetype(SF, 64)
     widths = [130 if k != "Space" else 300 for k in keys]
     gap = 28
     x = (W - sum(widths) - gap * (len(keys) - 1)) // 2
-    lift = ease(( t - BEAT * 4) / 0.4)              # 第 4 拍后键帽上移，给启动器让位
+    lift = ease((t - BEAT * 4) / 0.5)
     y = int(H / 2 - 65 - 330 * lift)
+    t0 = 0.35
     for i, (k, kw) in enumerate(zip(keys, widths)):
-        a = spring((t - i * BEAT) / 0.5)
+        a = spring((t - t0 - i * BEAT) / 0.5)
         if a <= 0.01:
             x += kw + gap; continue
         cap = Image.new("RGBA", (kw, 130), (0, 0, 0, 0))
         d = ImageDraw.Draw(cap)
         d.rounded_rectangle((0, 8, kw - 1, 129), 26, fill=(205, 200, 222, 255))
         d.rounded_rectangle((0, 0, kw - 1, 118), 26, fill=(255, 255, 255, 255))
-        tw = d.textbbox((0, 0), k, font=fk)
-        d.text(((kw - (tw[2] - tw[0])) // 2 - tw[0], (118 - (tw[3] - tw[1])) // 2 - tw[1]), k, font=fk, fill=(40, 36, 60, 255))
-        sc = max(0.05, a) * (0.9 if lift < 1 else 0.7) + 0.0
+        tb = d.textbbox((0, 0), k, font=fk)
+        d.text(((kw - (tb[2] - tb[0])) // 2 - tb[0], (118 - (tb[3] - tb[1])) // 2 - tb[1]), k, font=fk, fill=(40, 36, 60, 255))
         sc = max(0.05, a) * (1 - 0.35 * lift)
         cap = cap.resize((max(1, int(kw * sc)), max(1, int(130 * sc))), Image.BILINEAR)
         cap, pad = with_shadow(cap, blur=14, offset=8, alpha=50)
-        cx = x + kw / 2
-        cxs = W / 2 + (cx - W / 2) * (1 - 0.35 * lift)
+        cxs = W / 2 + (x + kw / 2 - W / 2) * (1 - 0.35 * lift)
         f.alpha_composite(cap, (int(cxs - cap.width / 2), int(y + 65 - cap.height / 2)))
         x += kw + gap
     tl = t - BEAT * 4
     if tl > 0:
         k = spring(tl / 0.6)
-        s = 0.58 * (0.8 + 0.2 * k)
-        src = with_shadow(launcher_raw, blur=40, offset=26, alpha=90)
         lay = Image.new("RGBA", f.size, (0, 0, 0, 0))
-        place(lay, src, launcher_raw.width / 2, launcher_raw.height / 2 - 70, s)
-        if k < 1:
-            lay.putalpha(lay.getchannel("A").point(lambda v: int(v * min(1, k * 1.5))))
-        f.alpha_composite(lay)
-    caption(f, "在任何地方，一键呼出", "输入几个字母，回车用编辑器打开，Command + 回车续上 AI 会话", t, dur)
+        place(lay, LAUNCHER_SRC, launcher_raw.width / 2, launcher_raw.height / 2 - 70, 0.58 * (0.8 + 0.2 * k))
+        f.alpha_composite(fade(lay, min(1, k * 1.5)))
     return f
 
 
-prev_frame = [None]
-
-# 截图是 2x（2560×1600）；以下坐标都是截图像素
-FULL = (1280, 800)
-SCENES = [
-    (HIT, lambda t, d: title_card(t, d)),
-    (BAR2, lambda t, d: window_scene("grid", t, d, (1280, 820, 0.62), (1300, 760, 0.68),
-                                     "自动发现电脑上的所有项目", "Git · Node · Go · Python · Rust · Swift，只读不改")),
-    (BAR2, lambda t, d: window_scene("waiting", t, d, (1100, 560, 0.72), (900, 480, 0.98),
-                                     "AI 答完了，一眼就知道", "「等你回复」汇总所有在等你下一句的项目",
-                                     rings=[((22, 300, 412, 360), 0.5)])),
-    (BAR2, lambda t, d: window_scene("detail", t, d, (1700, 700, 0.75), (2050, 620, 1.05),
-                                     "一键续上 AI 会话", "在终端执行 claude --resume，上下文原样回来",
-                                     rings=[((1660, 402, 2490, 494), 0.6)])),
-    (BAR2, lambda t, d: launcher_scene(t, d)),
-    (BAR2 + 1.5, lambda t, d: title_card(t, d, outro=True)),
-]
+def render(t):
+    f = background(t)
+    # 片头：Logo 放大、虚化、淡出，窗口同时浮上来
+    if t < T_GRID + 0.3:
+        k = ease((t - (T_GRID - 0.9)) / 1.1)
+        f.alpha_composite(fade(blur(zoom(title_layer(t), 1 + 0.18 * k), 30 * k), 1 - k))
+    # 窗口层
+    if t >= T_GRID - 0.9:
+        wl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        cx, cy, s = camera(t)
+        ox, oy = place(wl, window_at(t), cx, cy, s)
+        for box, start, end in RINGS:
+            if start <= t <= end:
+                x0, y0, x1, y1 = box
+                r = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+                ring(r, (ox + x0 * s, oy + y0 * s, ox + x1 * s, oy + y1 * s), t - start)
+                wl.alpha_composite(fade(r, 1 - ease((t - (end - 0.3)) / 0.3)))
+        if t >= T_LAUNCH - 0.1:
+            k = ease((t - (T_LAUNCH - 0.1)) / 0.8)
+            wl = blur(wl, 22 * k)
+            wl = fade(wl, 1 - 0.35 * k)
+        a = ease((t - (T_GRID - 0.9)) / 0.8)
+        o = ease((t - (T_OUTRO - 0.3)) / 0.8)
+        f.alpha_composite(fade(zoom(wl, 1 - 0.06 * o), min(a, 1 - o)))
+    # 启动器
+    if T_LAUNCH <= t < T_OUTRO + 0.6:
+        o = ease((t - (T_OUTRO - 0.3)) / 0.8)
+        f.alpha_composite(fade(zoom(launcher_layer(t - T_LAUNCH), 1 - 0.08 * o), 1 - o))
+    for start, end, title, sub in CAPTIONS:
+        if start <= t < end:
+            caption(f, title, sub, t - start, end - start)
+    # 片尾
+    if t >= T_OUTRO - 0.1:
+        f.alpha_composite(title_layer(t - (T_OUTRO - 0.1), outro=True))
+    return f
 
 
 def main():
-    total = sum(d for d, _ in SCENES)
+    import sys
+    if len(sys.argv) > 1:  # 预览指定时间点：compose_demo.py 6.0 9.8 …
+        for v in sys.argv[1:]:
+            render(float(v)).convert("RGB").resize((960, 540)).save(f"/tmp/p-{v}.png")
+        return
     out = OUT / "style-demo.mp4"
     ff = subprocess.Popen([
         "ffmpeg", "-v", "error", "-y",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
         "-ss", f"{MUSIC_OFFSET:.3f}", "-i", str(MUSIC),
-        "-filter_complex", f"[1:a]afade=t=in:d=0.6,afade=t=out:st={total - 2:.2f}:d=2,volume=0.9[a]",
+        "-filter_complex", f"[1:a]afade=t=in:d=0.6,afade=t=out:st={TOTAL - 2:.2f}:d=2,volume=0.9[a]",
         "-map", "0:v", "-map", "[a]", "-shortest",
         "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
         "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
-    n = int(total * FPS)
-    starts, acc = [], 0.0
-    for d, _ in SCENES:
-        starts.append(acc); acc += d
-    cur = -1
-    last = None
+    n = int(TOTAL * FPS)
     for i in range(n):
-        t = i / FPS
-        k = max(j for j, s in enumerate(starts) if s <= t + 1e-6)
-        if k != cur:
-            prev_frame[0] = last
-            cur = k
-        d, fn = SCENES[k]
-        frame = fn(t - starts[k], d).convert("RGB")
-        last = frame.convert("RGBA")
-        ff.stdin.write(frame.tobytes())
+        ff.stdin.write(render(i / FPS).convert("RGB").tobytes())
         if i % 90 == 0:
-            print(f"  {t:5.1f}s / {total:.1f}s", flush=True)
+            print(f"  {i / FPS:5.1f}s / {TOTAL:.1f}s", flush=True)
     ff.stdin.close()
     ff.wait()
     print("→", out)
