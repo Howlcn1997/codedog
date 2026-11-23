@@ -1,0 +1,43 @@
+scripts/demo-video/inputsrc.swift
+  s_688e36ef801cd0::t_4ae3ce4bc87911 1-12
+scripts/demo-video/driver.swift
+  s_688e36ef801cd0::t_a2b27188bce52f 99-105
+  s_688e36ef801cd0::t_1326d80854ba1f 113-116
+  s_688e36ef801cd0::t_e235054faaa340 72-77,94,117
+  s_688e36ef801cd0::t_71b52741fdb613 107-112
+scripts/demo-video/find_terminal.py
+  s_688e36ef801cd0::t_5a434bb1e498fe 35
+  s_688e36ef801cd0::t_dc53cbedf2c878 42
+  s_688e36ef801cd0::t_a605f827d89030 1-34,36-41,43-62
+scripts/demo-video/compose_final.py
+  s_688e36ef801cd0::t_a992f7c14970a4 58-59,61-63,179,181-187,191-193
+  s_688e36ef801cd0::t_ba8c88fbff479b 219-220,247,252-255
+  s_688e36ef801cd0::t_1d7b80295fbeb0 1-27,30-33,36-39,41-42,44-55,64-178,180,188-190,194-218,221-246,248-251,256-287
+  s_688e36ef801cd0::t_fcf65d7fe62a47 28-29,34-35
+  s_688e36ef801cd0::t_6c8362a10773c7 40,43
+  s_688e36ef801cd0::t_4406684d14d7bd 56-57,60
+scripts/demo-video/record.py
+  s_688e36ef801cd0::t_5a434bb1e498fe 332-333
+  s_688e36ef801cd0::t_abe28de9af221c 160,174,176,181,183,185,187,220,254-255,257-267,272,275,278,325,328,330-331
+  s_688e36ef801cd0::t_28a92c7d46bd74 116,118-119,136,144,147,151-152,169-170,182,184,186,191,193,195-198,202,204,206,208,210,212,214,219,221-223,225-226,228,230,234,236-241,243-245,247,249,270,280,285,287,289,295-301,356
+  s_688e36ef801cd0::t_71b52741fdb613 235,319-323
+  s_688e36ef801cd0::t_dfba3451cf0b6a 79-82
+  s_688e36ef801cd0::t_f7d719b86c7199 337-341,344-346,358
+  s_688e36ef801cd0::t_d573b84f028d9f 28-30,83-86,90,98-99,173,175,256,269,273-274,276-277,279,294,329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.52-trip",
+  "base_commit_sha": "73695b17c59ca8b0470c0e5f5e37419f5f0513e3",
+  "prompts": {},
+  "sessions": {
+    "s_688e36ef801cd0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a60f4db5-d438-4c95-bb37-a8bb4937f3df",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "w.ning <w.ning@trip.com>"
+    }
+  }
+}
