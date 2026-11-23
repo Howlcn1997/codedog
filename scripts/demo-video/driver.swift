@@ -69,6 +69,12 @@ let keyCodes: [String: CGKeyCode] = [
     "left": 123, "right": 124, "down": 125, "up": 126, "pagedown": 121, "pageup": 116,
 ]
 
+var targetPid: pid_t? = ProcessInfo.processInfo.environment["DRIVER_PID"].flatMap { Int32($0) }
+
+func send(_ e: CGEvent) {
+    if let targetPid { e.postToPid(targetPid) } else { e.post(tap: .cghidEventTap) }
+}
+
 func key(_ combo: String) {
     let parts = combo.lowercased().split(separator: "+").map(String.init)
     var flags: CGEventFlags = []
@@ -85,17 +91,30 @@ func key(_ combo: String) {
     let down = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true)!
     let up = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false)!
     down.flags = flags; up.flags = flags
-    down.post(tap: .cghidEventTap); usleep(40_000); up.post(tap: .cghidEventTap)
+    send(down); usleep(40_000); send(up)
 }
 
 func type(_ text: String, cps: Double) {
     for ch in text {
+        // ASCII 小写字母/数字/空格：直接走 key()，与单键行为完全一致
+        let l = String(ch)
+        if l == l.lowercased(), keyCodes[ch == " " ? "space" : l] != nil {
+            key(ch == " " ? "space" : l)
+            usleep(useconds_t(1_000_000 / cps * Double.random(in: 0.7...1.3)))
+            continue
+        }
         var u = Array(String(ch).utf16)
-        let down = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true)!
-        let up = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: false)!
-        down.keyboardSetUnicodeString(stringLength: u.count, unicodeString: &u)
-        up.keyboardSetUnicodeString(stringLength: u.count, unicodeString: &u)
-        down.post(tap: .cghidEventTap); usleep(20_000); up.post(tap: .cghidEventTap)
+        // ASCII 字符用真实键码（非激活面板 / 隐藏的 App 收不到 unicode 合成事件）
+        let lower = String(ch).lowercased()
+        let code = keyCodes[ch == " " ? "space" : lower] ?? 0
+        let down = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true)!
+        let up = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false)!
+        if ch.isUppercase { down.flags = .maskShift; up.flags = .maskShift }
+        if code == 0 && lower != "a" {
+            down.keyboardSetUnicodeString(stringLength: u.count, unicodeString: &u)
+            up.keyboardSetUnicodeString(stringLength: u.count, unicodeString: &u)
+        }
+        send(down); usleep(20_000); send(up)
         usleep(useconds_t(1_000_000 / cps * Double.random(in: 0.7...1.3)))
     }
 }
