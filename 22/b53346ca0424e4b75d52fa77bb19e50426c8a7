@@ -1,0 +1,29 @@
+App/Views/Common/Style.swift
+  s_15d6d284534552::t_29b2568876a2e1 292
+  s_15d6d284534552::t_012f12b98aa772 204-214
+App/Resources/Localizable.xcstrings
+  s_15d6d284534552::t_6a264c481f5acc 1820-1835,1868-1879
+App/Views/Detail/ProjectDetailView.swift
+  s_15d6d284534552::t_61afc469b250e3 254
+App/State/LibraryModel.swift
+  s_15d6d284534552::t_7c5311d05ec156 324-330
+App/Views/Library/FolderCard.swift
+  s_15d6d284534552::t_b9d5732e9e42ec 324
+  s_15d6d284534552::t_6d4a9a34b9bd9c 303,308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "22b53346ca0424e4b75d52fa77bb19e50426c8a7",
+  "prompts": {},
+  "sessions": {
+    "s_15d6d284534552": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d60f6942-bf66-4e3e-8dff-00a6fc5a3390",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "w.ning <w.ning@trip.com>"
+    }
+  }
+}
