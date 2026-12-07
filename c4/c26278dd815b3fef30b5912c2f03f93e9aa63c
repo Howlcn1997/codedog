@@ -1,0 +1,24 @@
+Packages/CodedogCore/Sources/CodedogCore/Model/KnownApps.swift
+  s_15d6d284534552::t_6150bfad3a000f 30-31
+App/Views/Common/Style.swift
+  s_15d6d284534552::t_9fd267117ba747 234-237
+  s_15d6d284534552::t_01edce724f3e27 211-212,217-233,238-249,328-334,415,417
+App/AppDelegate.swift
+  s_15d6d284534552::t_01edce724f3e27 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "c4c26278dd815b3fef30b5912c2f03f93e9aa63c",
+  "prompts": {},
+  "sessions": {
+    "s_15d6d284534552": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d60f6942-bf66-4e3e-8dff-00a6fc5a3390",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "w.ning <w.ning@trip.com>"
+    }
+  }
+}
