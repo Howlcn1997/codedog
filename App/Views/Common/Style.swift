@@ -240,11 +240,18 @@ struct AppIconView: View {
     }
 
     private static func apply(_ menu: NSMenu, _ index: Int) {
-        guard #available(macOS 27, *), index >= 0, index < menu.numberOfItems else { return }
+        guard index >= 0, index < menu.numberOfItems else { return }
         let item = menu.items[index]
-        guard let image = item.image, visible.contains(ObjectIdentifier(image)), item.preferredImageVisibility != .visible else { return }
-        item.preferredImageVisibility = .visible
+        // 用 KVC 而不是直接访问属性：CI 上的 Xcode 26 SDK 里还没有 preferredImageVisibility，运行时按需设置
+        guard let image = item.image, visible.contains(ObjectIdentifier(image)),
+              item.responds(to: NSSelectorFromString("setPreferredImageVisibility:")),
+              (item.value(forKey: visibilityKey) as? Int) != visibleValue else { return }
+        item.setValue(visibleValue, forKey: visibilityKey)
     }
+
+    private static let visibilityKey = "preferredImageVisibility"
+    /// NSMenuItemImageVisibilityVisible
+    private static let visibleValue = 1
 }
 
 /// 项目右键菜单，卡片与列表共用。
