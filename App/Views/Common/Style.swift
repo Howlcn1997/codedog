@@ -208,9 +208,42 @@ struct AppIconView: View {
     @MainActor static func menuIcon(_ app: AppRef) -> NSImage {
         if let img = menuIconCache[app.bundleID] { return img }
         let img = (icon(app).copy() as? NSImage) ?? NSImage()
-        img.size = NSSize(width: 16, height: 16)
-        menuIconCache[app.bundleID] = img
+        img.size = NSSize(width: MenuIcons.size, height: MenuIcons.size)
+        menuIconCache[app.bundleID] = MenuIcons.register(img)
         return img
+    }
+}
+
+/// 菜单项图标。macOS 27 起 AppKit 默认隐藏菜单项图片，SwiftUI 没有对应开关；
+/// 这里登记"一定要显示"的图标，菜单项加入或变化时把它们设成 `.visible`。
+@MainActor enum MenuIcons {
+    /// 和菜单文字一样高。
+    static let size: CGFloat = 16
+    private static var visible: Set<ObjectIdentifier> = []
+    private static var observers: [NSObjectProtocol] = []
+
+    @discardableResult static func register(_ image: NSImage) -> NSImage {
+        visible.insert(ObjectIdentifier(image))
+        return image
+    }
+
+    static func install() {
+        guard observers.isEmpty else { return }
+        for name in [NSMenu.didAddItemNotification, NSMenu.didChangeItemNotification] {
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { note in
+                // 菜单通知都在主线程发出
+                guard let index = note.userInfo?["NSMenuItemIndex"] as? Int else { return }
+                nonisolated(unsafe) let menu = note.object as? NSMenu
+                MainActor.assumeIsolated { if let menu { apply(menu, index) } }
+            })
+        }
+    }
+
+    private static func apply(_ menu: NSMenu, _ index: Int) {
+        guard #available(macOS 27, *), index >= 0, index < menu.numberOfItems else { return }
+        let item = menu.items[index]
+        guard let image = item.image, visible.contains(ObjectIdentifier(image)), item.preferredImageVisibility != .visible else { return }
+        item.preferredImageVisibility = .visible
     }
 }
 
@@ -292,8 +325,13 @@ struct OpenWithSections: View {
                     Label { Text(app.name) } icon: { Image(nsImage: AppIconView.menuIcon(app)) }
                 }
             }
-            Button("终端打开", systemImage: "apple.terminal") { model.open(item, .terminal) }
-            Button("访达打开", systemImage: "folder") { model.open(item, .finder) }
+            let terminal = model.library.preferences.terminal ?? KnownApps.defaultTerminal
+            Button { model.open(item, .terminal) } label: {
+                Label { Text("终端打开") } icon: { Image(nsImage: AppIconView.menuIcon(terminal)) }
+            }
+            Button { model.open(item, .finder) } label: {
+                Label { Text("访达打开") } icon: { Image(nsImage: AppIconView.menuIcon(KnownApps.finder)) }
+            }
         }
     }
 }
@@ -374,9 +412,9 @@ struct ToolIcon: View {
         if let img = menuImages[tool] { return img }
         let (name, mono) = asset(tool)
         let img = (NSImage(named: name)?.copy() as? NSImage) ?? NSImage()
-        img.size = NSSize(width: 16, height: 16)
+        img.size = NSSize(width: MenuIcons.size, height: MenuIcons.size)
         img.isTemplate = mono
-        menuImages[tool] = img
+        menuImages[tool] = MenuIcons.register(img)
         return img
     }
 

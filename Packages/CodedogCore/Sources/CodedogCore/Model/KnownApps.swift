@@ -27,6 +27,8 @@ public enum KnownApps {
 
     public static let defaultTerminal = terminals[0]
 
+    public static let finder = AppRef(bundleID: "com.apple.finder", name: String(localized: "访达"))
+
     /// 支持多根工作区文件（`.code-workspace`）的编辑器。
     public static let workspaceCapable: Set<String> = [
         "com.todesktop.230313mzl4w4u92", "com.microsoft.VSCode", "com.exafunction.windsurf", "com.trae.app",

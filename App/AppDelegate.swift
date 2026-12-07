@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await model.checkForUpdates()
         }
         installZoomKeys()
+        MenuIcons.install()
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
             let isMain = (note.object as? NSWindow)?.title == "CodeDog"
             MainActor.assumeIsolated {
