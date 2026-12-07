@@ -300,12 +300,12 @@ struct ProjectCard: View {
 
     // MARK: 开始创作
 
-    /// 黑色胶囊"开始创作"：用这个项目最近用过的 AI 工具接着上次的会话；没用过 AI 就用编辑器打开。
+    /// 黑色胶囊"开始创作"：用这个项目最近用过的 AI 工具开一个新会话；没用过 AI 就用编辑器打开。
     /// 右键可以挑 AI 工具或编辑器。
     private var resumeButton: some View {
         let tool = item.lastAgent?.tool
         return Button {
-            model.open(item, tool.map { .resume($0) } ?? .editor(nil))
+            model.open(item, tool.map { .newSession($0) } ?? .editor(nil))
         } label: {
             HStack(spacing: 6) {
                 // 左边放会被打开的那个工具的标志：Claude Code / Codex；没用过 AI 就是编辑器的图标
@@ -321,7 +321,7 @@ struct ProjectCard: View {
             .font(.system(size: 13 * labelBoost, weight: .semibold))
         }
         .buttonStyle(ResumePillStyle())
-        .help(tool.map { model.resumeHelp(item, tool: $0) } ?? String(localized: "在编辑器中打开"))
+        .help(tool.map { model.newSessionHelp(item, tool: $0) } ?? String(localized: "在编辑器中打开"))
         .contextMenu { resumeMenu }
     }
 

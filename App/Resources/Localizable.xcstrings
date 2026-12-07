@@ -1817,6 +1817,22 @@
         }
       }
     },
+    "在 Codex 中新建会话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a new session in Codex"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Codex 中新建對話"
+          }
+        }
+      }
+    },
     "在 Codex 中打开": {
       "localizations": {
         "en": {
@@ -1845,6 +1861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在 shell 設定檔中加入：export PATH=\"$HOME/.local/bin:$PATH\""
+          }
+        }
+      }
+    },
+    "在%@里用 %@ 新建会话": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a new session with %2$@ in %1$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在%@裡用 %@ 新建對話"
           }
         }
       }

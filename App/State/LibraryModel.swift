@@ -321,6 +321,13 @@ final class LibraryModel {
         return String(localized: "在\(name)里用 \(tool.displayName) 接着上次的会话")
     }
 
+    /// 新会话按钮的提示，例如"在 Codex 中新建会话"、"在 Warp 里用 Claude Code 新建会话"。
+    func newSessionHelp(_ item: ProjectItem, tool: AITool) -> String {
+        if tool == .codex && CodexDesktop.isInstalled { return String(localized: "在 Codex 中新建会话") }
+        let name = terminal(for: tool, session: nil, project: item.id)?.name ?? KnownApps.defaultTerminal.name
+        return String(localized: "在\(name)里用 \(tool.displayName) 新建会话")
+    }
+
     /// AI 日志目录变化时重建索引（至少间隔 15 秒，按文件缓存，代价很小）。
     private func startAIWatching() {
         let dirs = ([NSHomeDirectory() + "/.claude/projects", NSHomeDirectory() + "/.codex/sessions"])

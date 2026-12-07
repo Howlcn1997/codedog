@@ -201,6 +201,17 @@ struct AppIconView: View {
         iconCache[app.bundleID] = img
         return img
     }
+
+    @MainActor private static var menuIconCache: [String: NSImage] = [:]
+
+    /// 系统菜单里用的 16pt 图标：NSWorkspace 给的是 32pt，菜单会按原尺寸画，比文字和 SF Symbol 大一圈。
+    @MainActor static func menuIcon(_ app: AppRef) -> NSImage {
+        if let img = menuIconCache[app.bundleID] { return img }
+        let img = (icon(app).copy() as? NSImage) ?? NSImage()
+        img.size = NSSize(width: 16, height: 16)
+        menuIconCache[app.bundleID] = img
+        return img
+    }
 }
 
 /// 项目右键菜单，卡片与列表共用。
@@ -278,7 +289,7 @@ struct OpenWithSections: View {
                 Button {
                     model.open(item, .editor(app))
                 } label: {
-                    Label { Text(app.name) } icon: { Image(nsImage: AppIconView.icon(app)) }
+                    Label { Text(app.name) } icon: { Image(nsImage: AppIconView.menuIcon(app)) }
                 }
             }
             Button("终端打开", systemImage: "apple.terminal") { model.open(item, .terminal) }

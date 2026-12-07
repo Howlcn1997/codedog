@@ -251,7 +251,7 @@ private struct NextUpCard: View {
                         Section("打开方式") {
                             ForEach(Opener.installedEditors, id: \.self) { app in
                                 Button { model.open(item, .editor(app)) } label: {
-                                    Label { Text(app.name) } icon: { Image(nsImage: AppIconView.icon(app)) }
+                                    Label { Text(app.name) } icon: { Image(nsImage: AppIconView.menuIcon(app)) }
                                 }
                             }
                         }
