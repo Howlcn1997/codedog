@@ -237,22 +237,18 @@ final class LibraryModel {
 
     // MARK: 更新
 
-    /// 检查新版本。自动检查每天最多一次；手动检查总会执行并给出结果提示。
-    func checkForUpdates(manual: Bool = false) async {
+    /// 查一下有没有新版本，用来在侧栏、菜单栏、设置里显示"更新到 x.y.z"，每天最多一次。
+    /// 手动检查和下载安装都交给 Sparkle（AppUpdater）。
+    func checkForUpdates() async {
         let prefs = library.preferences
-        if !manual {
-            guard prefs.checkForUpdates else { return }
-            if let last = prefs.lastUpdateCheck, Date.now.timeIntervalSince(last) < 24 * 3600 { return }
-        }
+        guard prefs.checkForUpdates else { return }
+        if let last = prefs.lastUpdateCheck, Date.now.timeIntervalSince(last) < 24 * 3600 { return }
         isCheckingUpdate = true
         defer { isCheckingUpdate = false }
         let release = await UpdateChecker.latest()
         setPreferences { $0.lastUpdateCheck = .now }
         if let release, UpdateChecker.isNewer(release.version, than: Codedog.version) {
             availableUpdate = release
-            if manual { toast = String(localized: "发现新版本 \(release.version)") }
-        } else if manual {
-            toast = release == nil ? String(localized: "暂时无法连接 GitHub，请稍后再试") : String(localized: "已经是最新版本（\(Codedog.version)）")
         }
     }
 

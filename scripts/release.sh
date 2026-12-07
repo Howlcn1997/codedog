@@ -57,5 +57,34 @@ fi
 [[ -f "release/$NAME.dmg" ]] || { echo "dmg 打包失败" >&2; exit 1; }
 
 (cd release && shasum -a 256 *.dmg *.zip > SHA256SUMS.txt)
+
+# Sparkle 更新源：只含这一版，随 Release 上传；App 读 releases/latest/download/appcast.xml。
+# 私钥优先用环境变量 SPARKLE_PRIVATE_KEY（CI），否则用本机钥匙串里的。
+echo "==> appcast"
+REPO=Howlcn1997/codedog
+SPARKLE_BIN="$DERIVED/SourcePackages/artifacts/sparkle/Sparkle/bin"
+UPDATES=build/updates
+rm -rf "$UPDATES" && mkdir -p "$UPDATES"
+cp "release/$NAME.zip" "$UPDATES/"
+KEY_ARGS=()
+[[ -n "${SPARKLE_PRIVATE_KEY:-}" ]] && KEY_ARGS=(--ed-key-file -)
+printf '%s' "${SPARKLE_PRIVATE_KEY:-}" | "$SPARKLE_BIN/generate_appcast" ${KEY_ARGS[@]+"${KEY_ARGS[@]}"} \
+  --maximum-deltas 0 \
+  --download-url-prefix "https://github.com/$REPO/releases/download/v$VERSION/" \
+  --full-release-notes-url "https://github.com/$REPO/releases/tag/v$VERSION" \
+  --link "https://github.com/$REPO" \
+  -o release/appcast.xml "$UPDATES"
+feed_version=$(xmllint --xpath 'string(/rss/channel/item/*[local-name()="shortVersionString"])' release/appcast.xml)
+[[ "$feed_version" == "$VERSION" ]] || { echo "appcast.xml 里的版本是 $feed_version，应为 $VERSION" >&2; exit 1; }
+signature=$(xmllint --xpath 'string(/rss/channel/item/enclosure/@*[local-name()="edSignature"])' release/appcast.xml)
+[[ -n "$signature" ]] || { echo "appcast.xml 没有 EdDSA 签名" >&2; exit 1; }
+printf '%s' "${SPARKLE_PRIVATE_KEY:-}" | "$SPARKLE_BIN/sign_update" ${KEY_ARGS[@]+"${KEY_ARGS[@]}"} --verify "release/$NAME.zip" "$signature" \
+  || { echo "更新包签名校验失败" >&2; exit 1; }
+# 本机用钥匙串签名时，确认钥匙串里的密钥就是 App 内置公钥对应的那把，否则用户装不上更新
+if [[ -z "${SPARKLE_PRIVATE_KEY:-}" ]]; then
+  public_key=$(/usr/libexec/PlistBuddy -c "Print SUPublicEDKey" "$APP/Contents/Info.plist")
+  [[ "$("$SPARKLE_BIN/generate_keys" -p 2>/dev/null | tail -1)" == "$public_key" ]] \
+    || { echo "钥匙串里的 Sparkle 密钥和 SUPublicEDKey 不一致" >&2; exit 1; }
+fi
 ls -lh release
 echo "==> 完成：release/$NAME.{dmg,zip}"

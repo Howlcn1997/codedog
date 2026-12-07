@@ -122,14 +122,14 @@ struct SidebarView: View {
         VStack(alignment: .leading, spacing: 6) {
             if let update = model.availableUpdate {
                 Button {
-                    NSWorkspace.shared.open(update.url)
+                    AppUpdater.shared.checkForUpdates()
                 } label: {
-                    Label("新版本 \(update.version) 可下载", systemImage: "arrow.down.circle.fill")
+                    Label("更新到 \(update.version)", systemImage: "arrow.down.circle.fill")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Color.brand)
                 }
                 .buttonStyle(.plain)
-                .help("打开下载页面")
+                .help("下载并安装新版本")
                 .padding(.horizontal, 14)
             }
             footerRow

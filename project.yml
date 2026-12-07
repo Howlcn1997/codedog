@@ -9,7 +9,8 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.5.0"
-    CURRENT_PROJECT_VERSION: "3"
+    # Sparkle 用 CFBundleVersion 比较新旧，跟着版本号走，发版只需改 MARKETING_VERSION
+    CURRENT_PROJECT_VERSION: "$(MARKETING_VERSION)"
     CODE_SIGN_IDENTITY: "-"
     CODE_SIGN_STYLE: Manual
     ENABLE_HARDENED_RUNTIME: YES
@@ -22,6 +23,9 @@ packages:
   ArgumentParser:
     url: https://github.com/apple/swift-argument-parser
     from: 1.5.0
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.10.1
 targets:
   codedog:
     type: application
@@ -30,6 +34,7 @@ targets:
       - path: App
     dependencies:
       - package: CodedogCore
+      - package: Sparkle
       - target: codedog-cli
         embed: true
         codeSign: true
@@ -40,6 +45,8 @@ targets:
         PRODUCT_NAME: CodeDog
         PRODUCT_BUNDLE_IDENTIFIER: dev.codedog.desktop
         GENERATE_INFOPLIST_FILE: YES
+        # 自动生成的 Info.plist 之外的键（Sparkle 的更新源和公钥）
+        INFOPLIST_FILE: Config/Info.plist
         INFOPLIST_KEY_CFBundleDisplayName: CodeDog
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
         INFOPLIST_KEY_NSHumanReadableCopyright: ""

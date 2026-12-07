@@ -5,5 +5,8 @@
 	<!-- 一键续上 AI 会话：通过 AppleScript 让终端执行命令 -->
 	<key>com.apple.security.automation.apple-events</key>
 	<true/>
+	<!-- ad-hoc 签名没有 Team ID，开着 Hardened Runtime 时 dyld 会拒绝加载内嵌的 Sparkle.framework -->
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
 </dict>
 </plist>

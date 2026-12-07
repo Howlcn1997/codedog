@@ -1,6 +1,6 @@
 import Foundation
 
-/// 通过 GitHub Releases 检查新版本（App 未签名，无法自动替换安装，只提示下载）。
+/// 通过 GitHub Releases 查最新版本号，用来在侧栏、菜单栏显示"有新版本"；下载安装由 App 里的 Sparkle 完成。
 public enum UpdateChecker {
     public static let repository = "Howlcn1997/codedog"
 

@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await model.start()
             AppearanceMode.apply(model.library.preferences.appearance)
             AppIconStyle.apply(model.library.preferences.appIcon)
+            AppUpdater.shared.start(automaticChecks: model.library.preferences.checkForUpdates)
             registerHotKey(model.library.preferences.launcherShortcut)
             await model.checkForUpdates()
         }

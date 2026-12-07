@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Sparkle 自动更新：每次发版都把 appcast.xml 传到 GitHub Release，latest 链接始终指向最新一版 -->
+	<key>SUFeedURL</key>
+	<string>https://github.com/Howlcn1997/codedog/releases/latest/download/appcast.xml</string>
+	<!-- 更新包的 EdDSA 公钥；私钥在发版机器的钥匙串和 GitHub Actions secret SPARKLE_PRIVATE_KEY 里 -->
+	<key>SUPublicEDKey</key>
+	<string>GPWgYZaMfMTyFxVMpR4aFiTHCBqLWa9+h+3qNY3rg+k=</string>
+	<!-- 默认开启自动检查，不弹"是否自动检查更新"的询问；开关在 CodeDog 设置里 -->
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+</dict>
+</plist>

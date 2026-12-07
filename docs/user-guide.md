@@ -91,7 +91,9 @@ codedog add .            # 把当前目录加入 codedog
 
 ## 更新
 
-CodeDog 每天检查一次 GitHub Releases，有新版本时在侧栏底部和菜单栏提示，点击即打开下载页（也可以在 设置 › 通用 › 更新 中手动检查或关闭）。因为没有开发者签名，新版本需要手动下载替换，替换后执行一次 `xattr -dr com.apple.quarantine /Applications/CodeDog.app`。
+CodeDog 内置 Sparkle 自动更新：每天检查一次新版本，发现后弹窗询问，点"安装更新"会自动下载、替换并重启；侧栏底部和菜单栏也会提示"更新到 x.y.z"。可以在 设置 › 关于 › 更新 中手动检查，或关掉自动检查。
+
+0.5.0 及更早的版本还没有自动更新，需要手动下载一次新版本替换，替换后执行一次 `xattr -dr com.apple.quarantine /Applications/CodeDog.app`。
 
 ## 数据在哪里
 

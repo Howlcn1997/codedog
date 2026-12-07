@@ -701,14 +701,17 @@ private struct AboutSettingsPage: View {
                 SettingsRow("自动检查新版本") {
                     SettingsSwitch("自动检查新版本", isOn: Binding(
                         get: { model.library.preferences.checkForUpdates },
-                        set: { v in model.setPreferences { $0.checkForUpdates = v } }))
+                        set: { v in
+                            model.setPreferences { $0.checkForUpdates = v }
+                            AppUpdater.shared.setAutomaticChecks(v)
+                        }))
                 }
                 SettingsRow("检查更新", subtitle: updateSubtitle) {
                     if model.isCheckingUpdate { ProgressView().controlSize(.small) }
                     if let u = model.availableUpdate {
-                        SettingsButton("下载 \(u.version)", kind: .prominent) { NSWorkspace.shared.open(u.url) }
+                        SettingsButton("更新到 \(u.version)", kind: .prominent) { AppUpdater.shared.checkForUpdates() }
                     }
-                    SettingsButton("立即检查") { Task { await model.checkForUpdates(manual: true) } }
+                    SettingsButton("立即检查") { AppUpdater.shared.checkForUpdates() }
                         .disabled(model.isCheckingUpdate)
                 }
             }

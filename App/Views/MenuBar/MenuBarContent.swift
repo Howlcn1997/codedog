@@ -9,7 +9,7 @@ struct MenuBarContent: View {
 
     var body: some View {
         if let update = model.availableUpdate {
-            Button("新版本 \(update.version) 可下载…") { NSWorkspace.shared.open(update.url) }
+            Button("更新到 \(update.version)…") { AppUpdater.shared.checkForUpdates() }
             Divider()
         }
         let shortcut = Shortcut(string: model.library.preferences.launcherShortcut)?.display ?? ""

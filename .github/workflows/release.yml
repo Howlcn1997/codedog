@@ -35,8 +35,15 @@ jobs:
       - name: Core tests
         run: make test
 
-      - name: Build universal app (ad-hoc signed)
-        run: scripts/release.sh
+      - name: Build universal app (ad-hoc signed) and Sparkle appcast
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
+            echo "Missing secret SPARKLE_PRIVATE_KEY (Sparkle EdDSA private key)"
+            exit 1
+          fi
+          scripts/release.sh
 
       - name: Publish GitHub release
         env:

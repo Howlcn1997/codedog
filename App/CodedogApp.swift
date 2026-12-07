@@ -17,7 +17,7 @@ struct CodedogApp: App {
         .windowToolbarStyle(.unified(showsTitle: false))
         .commands {
             CommandGroup(after: .appInfo) {
-                Button("检查更新…") { Task { await model.checkForUpdates(manual: true) } }
+                Button("检查更新…") { AppUpdater.shared.checkForUpdates() }
             }
             CommandGroup(after: .newItem) {
                 Button("打开启动器") { AppDelegate.shared.launcher.show() }
