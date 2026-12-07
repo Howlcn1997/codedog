@@ -64,10 +64,12 @@ public struct Preferences: Codable, Sendable, Hashable {
     public var folderTransparency: Double = 0
     /// App 图标："light" 小黑狗（白底）、"dark" 小白狗（黑底）。
     public var appIcon = "light"
+    /// 打开 AI 工具（Claude Code / Codex）时的权限模式。
+    public var agentPermission: AgentPermission = .manual
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case editor, terminal, launcherShortcut, menuBarResident, checkForUpdates, lastUpdateCheck, appearance, folderTransparency, appIcon }
+    enum CodingKeys: String, CodingKey { case editor, terminal, launcherShortcut, menuBarResident, checkForUpdates, lastUpdateCheck, appearance, folderTransparency, appIcon, agentPermission }
 
     // 新增字段对旧 library.json 缺省兼容
     public init(from decoder: Decoder) throws {
@@ -81,7 +83,18 @@ public struct Preferences: Codable, Sendable, Hashable {
         appearance = try c.decodeIfPresent(String.self, forKey: .appearance) ?? "system"
         folderTransparency = min(max(try c.decodeIfPresent(Double.self, forKey: .folderTransparency) ?? 0, 0), 0.3)
         appIcon = try c.decodeIfPresent(String.self, forKey: .appIcon) ?? "light"
+        agentPermission = (try? c.decodeIfPresent(AgentPermission.self, forKey: .agentPermission)) ?? .manual
     }
+}
+
+/// 打开 AI 工具时的权限模式。
+public enum AgentPermission: String, Codable, Sendable, Hashable, CaseIterable {
+    /// 完全访问：不再询问，也不进沙箱。
+    case fullAccess
+    /// 帮我审批：由工具自带的自动审核代为批准。
+    case autoReview
+    /// 手动审批：需要权限时问我。
+    case manual
 }
 
 /// `library.json`：用户数据。

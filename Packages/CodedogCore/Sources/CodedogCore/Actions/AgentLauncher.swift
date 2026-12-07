@@ -3,12 +3,26 @@ import Foundation
 
 /// 在终端里接着上次的 AI 会话继续。
 public enum AgentLauncher {
-    /// 续上会话的命令；没有会话时直接启动工具。
-    public static func resumeCommand(tool: AITool, sessionID: String?) -> String? {
+    /// 续上会话的命令；没有会话时直接启动工具。带上权限模式对应的参数。
+    public static func resumeCommand(tool: AITool, sessionID: String?, permission: AgentPermission = .manual) -> String? {
+        let flags = permissionFlags(tool: tool, permission: permission).joined(separator: " ")
         switch tool {
-        case .claudeCode: sessionID.map { "claude --resume \(shellQuote($0))" } ?? "claude"
-        case .codex: sessionID.map { "codex resume \(shellQuote($0))" } ?? "codex"
-        default: nil
+        case .claudeCode: return ["claude", flags, sessionID.map { "--resume \(shellQuote($0))" } ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+        case .codex: return ["codex", sessionID == nil ? "" : "resume", flags, sessionID.map(shellQuote) ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+        default: return nil
+        }
+    }
+
+    /// 权限模式对应的命令行参数。手动审批也显式传，免得被工具自己的默认配置覆盖。
+    public static func permissionFlags(tool: AITool, permission: AgentPermission) -> [String] {
+        switch (tool, permission) {
+        case (.claudeCode, .fullAccess): ["--permission-mode", "bypassPermissions"]
+        case (.claudeCode, .autoReview): ["--permission-mode", "auto"]
+        case (.claudeCode, .manual): ["--permission-mode", "manual"]
+        case (.codex, .fullAccess): ["--dangerously-bypass-approvals-and-sandbox"]
+        case (.codex, .autoReview): ["--approve-for-me"]
+        case (.codex, .manual): ["--sandbox", "workspace-write", "--ask-for-approval", "on-request"]
+        default: []
         }
     }
 

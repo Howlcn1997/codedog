@@ -519,12 +519,30 @@ private struct OpenSettingsPage: View {
                        set: { app in model.setPreferences { $0.terminal = app } },
                        pick: { pickingTerminal = true })
             }
+
+            SettingsSection("AI 工具") {
+                permissionRow
+            }
         }
         .fileImporter(isPresented: $pickingEditor, allowedContentTypes: [.application]) { r in
             if case .success(let url) = r, let ref = Opener.appRef(at: url) { model.setPreferences { $0.editor = ref } }
         }
         .fileImporter(isPresented: $pickingTerminal, allowedContentTypes: [.application]) { r in
             if case .success(let url) = r, let ref = Opener.appRef(at: url) { model.setPreferences { $0.terminal = ref } }
+        }
+    }
+
+    /// 打开 Claude Code / Codex 时用的权限模式：完全访问、帮我审批、手动审批。
+    private var permissionRow: some View {
+        let current = model.library.preferences.agentPermission
+        return SettingsRow("权限", subtitle: .verbatim(current.detail)) {
+            SettingsChoice(title: "权限",
+                           options: AgentPermission.allCases.map { .init(value: $0, title: $0.title, icon: nil) },
+                           selection: Binding(get: { current }, set: { v in model.setPreferences { $0.agentPermission = v } })) {
+                Text(current.title).font(.system(size: 12))
+            }
+        } icon: {
+            SettingsGlyph(symbol: current.symbol, size: 17)
         }
     }
 
@@ -553,6 +571,32 @@ private struct OpenSettingsPage: View {
                 }
             }
             .accessibilityHidden(true)
+        }
+    }
+}
+
+extension AgentPermission {
+    var title: String {
+        switch self {
+        case .fullAccess: String(localized: "完全访问")
+        case .autoReview: String(localized: "帮我审批")
+        case .manual: String(localized: "手动审批")
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .fullAccess: String(localized: "不再询问，直接执行命令和改文件，也不进沙箱")
+        case .autoReview: String(localized: "由 Claude Code / Codex 自动审核，风险高的操作才拦下")
+        case .manual: String(localized: "需要权限时都问我")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .fullAccess: "lock.open"
+        case .autoReview: "checkmark.shield"
+        case .manual: "hand.raised"
         }
     }
 }

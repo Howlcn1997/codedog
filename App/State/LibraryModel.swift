@@ -532,15 +532,15 @@ final class LibraryModel {
                 case .newSession(.codex) where CodexDesktop.isInstalled:
                     try await CodexDesktop.open(sessionID: nil, path: path)
                 case .resume(let tool):
-                    if let cmd = AgentLauncher.resumeCommand(tool: tool, sessionID: lastSession?.id) {
+                    if let cmd = AgentLauncher.resumeCommand(tool: tool, sessionID: lastSession?.id, permission: prefs.agentPermission) {
                         try AgentLauncher.run(cmd, in: lastSession?.cwd ?? path, terminal: terminal(for: tool, session: lastSession, project: path))
                     }
                 case .resumeSession(let session):
-                    if let cmd = AgentLauncher.resumeCommand(tool: session.tool, sessionID: session.id) {
+                    if let cmd = AgentLauncher.resumeCommand(tool: session.tool, sessionID: session.id, permission: prefs.agentPermission) {
                         try AgentLauncher.run(cmd, in: session.cwd ?? path, terminal: terminal(for: session.tool, session: session, project: path))
                     }
                 case .newSession(let tool):
-                    if let cmd = AgentLauncher.resumeCommand(tool: tool, sessionID: nil) {
+                    if let cmd = AgentLauncher.resumeCommand(tool: tool, sessionID: nil, permission: prefs.agentPermission) {
                         try AgentLauncher.run(cmd, in: path, terminal: terminal(for: tool, session: nil, project: path))
                     }
                 case .editor: try await Opener.openInEditor(path, editor: editor)

@@ -179,4 +179,19 @@ import Testing
         let w = AgentLauncher.shellArgs("com.github.wez.wezterm", command: "claude", directory: "/p")
         #expect(Array(w.prefix(4)) == ["start", "--cwd", "/p", "--"])
     }
+
+    @Test func resumeCommandWithPermission() {
+        #expect(AgentLauncher.resumeCommand(tool: .claudeCode, sessionID: nil, permission: .fullAccess) == "claude --permission-mode bypassPermissions")
+        #expect(AgentLauncher.resumeCommand(tool: .claudeCode, sessionID: "abc", permission: .autoReview) == "claude --permission-mode auto --resume 'abc'")
+        #expect(AgentLauncher.resumeCommand(tool: .codex, sessionID: nil, permission: .autoReview) == "codex --approve-for-me")
+        #expect(AgentLauncher.resumeCommand(tool: .codex, sessionID: "abc", permission: .fullAccess) == "codex resume --dangerously-bypass-approvals-and-sandbox 'abc'")
+        #expect(AgentLauncher.resumeCommand(tool: .codex, sessionID: nil, permission: .manual) == "codex --sandbox workspace-write --ask-for-approval on-request")
+    }
+
+    @Test func agentPermissionDefaultsToManual() throws {
+        let p = try JSONDecoder().decode(Preferences.self, from: Data("{}".utf8))
+        #expect(p.agentPermission == .manual)
+        let bad = try JSONDecoder().decode(Preferences.self, from: Data(#"{"agentPermission":"x"}"#.utf8))
+        #expect(bad.agentPermission == .manual)
+    }
 }
