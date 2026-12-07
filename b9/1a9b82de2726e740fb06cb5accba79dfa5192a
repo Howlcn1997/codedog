@@ -1,0 +1,19 @@
+project.yml
+  s_15d6d284534552::t_a657d53a34587d 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "b91a9b82de2726e740fb06cb5accba79dfa5192a",
+  "prompts": {},
+  "sessions": {
+    "s_15d6d284534552": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d60f6942-bf66-4e3e-8dff-00a6fc5a3390",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "w.ning <w.ning@trip.com>"
+    }
+  }
+}
